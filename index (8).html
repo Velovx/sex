@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Velov — Портфолио</title>
+  <meta name="description" content="AI-графика, игровые спрайты, Telegram Mini Apps и боты на Python.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Velov — AI-графика и разработка в Telegram">
+  <meta property="og:description" content="Игровые спрайты, визуал через нейросети, Telegram Mini Apps и боты на Python.">
+  <meta property="og:image" content="https://sexx.ctrlfr.ee/game.png">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%237c3aed'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='53%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='36' fill='%23ffffff'%3EV%3C/text%3E%3C/svg%3E">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --g1: #161038;
+      --g2: #6d28d9;
+      --g3: #0891b2;
+      --g4: #be185d;
+      --speed: 10s;
+      --bg: #080b11;
+      --card-border: rgba(255, 255, 255, 0.14);
+      --text: #ffffff;
+      --accent-1: #229ed9;
+      --accent-2: #6366f1;
+      --green-text: #4ade80;
+    }
+    @keyframes livingGradient {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes breathe {
+      0%, 100% { transform: scaleY(1) translateY(0); }
+      50% { transform: scaleY(1.018) translateY(-2px); }
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px 14px 36px;
+      min-height: 100vh;
+    }
+    .container { max-width: 560px; margin: 0 auto; }
+
+    /* Компактная шапка по центру */
+    .brand-header {
+      text-align: center;
+      padding: 10px 0 18px;
+    }
+    .brand-title {
+      font-size: 42px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      background: linear-gradient(120deg, #ffffff 10%, #67e8f9 55%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    .brand-sub {
+      font-size: 13.5px;
+      color: #94a3b8;
+      letter-spacing: 0.02em;
+    }
+
+    /* Живой градиент на главном проекте и футере */
+    .card-featured, .about-footer {
+      background: linear-gradient(125deg, var(--g1), var(--g2), var(--g3), var(--g4), var(--g1));
+      background-size: 320% 320%;
+      animation: livingGradient var(--speed) ease-in-out infinite;
+      border: 1px solid var(--card-border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .card-calm {
+      background:
+        radial-gradient(circle at 0% 0%, rgba(124, 58, 237, 0.22), transparent 55%),
+        radial-gradient(circle at 100% 100%, rgba(6, 182, 212, 0.16), transparent 55%),
+        #111622;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+    }
+
+    /* Filters */
+    .filters {
+      display: flex;
+      gap: 6px;
+      background: #121722;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 6px;
+      margin-bottom: 22px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .filters::-webkit-scrollbar { display: none; }
+    .filter-btn {
+      flex: 1 0 auto;
+      white-space: nowrap;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 9px 13px;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .filter-btn.active {
+      background: linear-gradient(90deg, var(--accent-1) 0%, var(--accent-2) 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.42);
+    }
+
+    /* Sections & Cards */
+    .section { margin-bottom: 26px; }
+    .section.hidden { display: none; }
+    .section-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .section-sub { font-size: 13.5px; color: #94a3b8; margin-bottom: 14px; }
+    .card { border-radius: 20px; overflow: hidden; margin-bottom: 14px; }
+    .card-featured { animation-delay: -2.5s; }
+
+    .game-banner {
+      position: relative;
+      height: 185px;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(103, 232, 249, 0.24), transparent 65%),
+        radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
+        rgba(8, 12, 24, 0.25);
+      background-size: 100% 100%, 16px 16px, 100% 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .game-preview-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      image-rendering: pixelated;
+      z-index: 2;
+    }
+    .fox-badge {
+      width: 66px; height: 66px; border-radius: 18px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(103, 232, 249, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 34px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .banner-label {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.18em;
+      color: #67e8f9; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Интерактивная витрина с девушкой */
+    .stage-wrap {
+      perspective: 900px;
+      background: #000000;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 0 0;
+    }
+    .girl-rig {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 1 / 1;
+      transform-style: preserve-3d;
+      will-change: transform;
+      transition: transform 0.12s ease-out;
+    }
+    .girl-breathe {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-origin: center bottom;
+      animation: breathe 4.6s ease-in-out infinite;
+    }
+    .girl-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+      pointer-events: none;
+    }
+    .girl-pupils {
+      will-change: transform;
+      transition: transform 0.08s ease-out;
+    }
+
+    /* Медиа-превью */
+    .media-box {
+      position: relative;
+      width: 100%;
+      background: #c4c7cc;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; cursor: zoom-in;
+    }
+    .media-box-dark { background: #000000; }
+    .media-img { width: 100%; max-height: 300px; object-fit: contain; display: block; }
+    .media-pixel { image-rendering: pixelated; }
+    .zoom-hint {
+      position: absolute; right: 10px; bottom: 10px;
+      background: rgba(8, 11, 17, 0.72); color: #f8fafc;
+      font-size: 11.5px; font-weight: 600; padding: 4px 9px;
+      border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(4px); pointer-events: none;
+    }
+
+    .card-body { padding: 18px; }
+    .card-featured .card-body { background: rgba(8, 12, 24, 0.24); }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .card-title { font-size: 18px; font-weight: 700; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35); }
+    .live-badge {
+      font-size: 12px; font-weight: 600; color: var(--green-text);
+      background: rgba(10, 18, 32, 0.55); border: 1px solid rgba(74, 222, 128, 0.3);
+      padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    .card-desc { font-size: 14px; color: #e2e8f0; margin-bottom: 14px; }
+    .card-calm .card-desc { color: #cbd5e1; }
+    .tags { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
+    .tags:last-child { margin-bottom: 0; }
+    .tag {
+      font-size: 12px; color: #f8fafc;
+      background: rgba(10, 16, 30, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .card-btn {
+      display: block; width: 100%; text-align: center;
+      padding: 12px 16px; border-radius: 12px;
+      font-size: 14.5px; font-weight: 700; text-decoration: none;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .card-btn:active { transform: scale(0.98); }
+    .btn-game {
+      background: linear-gradient(90deg, #22d3ee 0%, #38bdf8 100%);
+      color: #082f49; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+    .btn-bot {
+      background: rgba(255, 255, 255, 0.08); color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    /* Полная карточка о себе в футере */
+    .about-footer {
+      border-radius: 22px;
+      padding: 24px 20px;
+      margin-top: 10px;
+    }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(10, 18, 32, 0.45); border: 1px solid rgba(74, 222, 128, 0.3);
+      color: var(--green-text); font-size: 13px; font-weight: 500;
+      padding: 6px 12px; border-radius: 999px; margin-bottom: 14px;
+      backdrop-filter: blur(6px);
+    }
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green-text); box-shadow: 0 0 8px var(--green-text);
+    }
+    .about-title { font-size: 26px; font-weight: 800; margin-bottom: 4px; }
+    .about-sub { font-size: 15px; font-weight: 600; color: #67e8f9; margin-bottom: 10px; }
+    .about-desc { font-size: 14px; color: #e2e8f0; margin-bottom: 18px; }
+    .tg-btn {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      width: 100%; padding: 14px 18px; border-radius: 14px;
+      background: linear-gradient(90deg, var(--accent-1) 0%, var(--accent-2) 100%);
+      color: #ffffff; font-size: 15.5px; font-weight: 600; text-decoration: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .tg-btn:active { transform: scale(0.98); filter: brightness(1.06); }
+    .tg-icon { width: 20px; height: 20px; fill: currentColor; flex-shrink: 0; }
+
+    /* Лайтбокс */
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(4, 7, 12, 0.92);
+      backdrop-filter: blur(8px); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 88vh; border-radius: 12px; object-fit: contain; }
+    .lightbox-close {
+      position: fixed; top: 16px; right: 16px; width: 40px; height: 40px;
+      border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(17, 22, 34, 0.85); color: #ffffff; font-size: 22px; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="brand-header">
+      <h1 class="brand-title">Velov</h1>
+      <p class="brand-sub">AI-графика • Игровые спрайты • Telegram-боты</p>
+    </header>
+
+    <nav class="filters" aria-label="Фильтр проектов">
+      <button class="filter-btn active" data-filter="all">Всё</button>
+      <button class="filter-btn" data-filter="games">Игры</button>
+      <button class="filter-btn" data-filter="art">Арт</button>
+      <button class="filter-btn" data-filter="sprites">Спрайты</button>
+      <button class="filter-btn" data-filter="bots">Боты</button>
+    </nav>
+
+    <!-- 1. Игры / Mini Apps -->
+    <section class="section" data-category="games">
+      <h2 class="section-title">Telegram Mini Apps и игры</h2>
+      <p class="section-sub">Интерактивный проект с собственной графикой и игровой логикой</p>
+
+      <article class="card card-featured">
+        <div class="game-banner">
+          <img class="game-preview-img" src="game.png" alt="Скриншот игры Лесная Доставка" onerror="this.style.display='none'">
+          <div class="fox-badge">🦊</div>
+          <div class="banner-label">PIXEL PLATFORMER</div>
+        </div>
+        <div class="card-body">
+          <div class="card-head">
+            <h3 class="card-title">Лесная Доставка</h3>
+            <span class="live-badge">• Живой проект</span>
+          </div>
+          <p class="card-desc">
+            Пиксельный платформер про лиса-курьера внутри Telegram Mini App. Реализованы различные игровые механики, ловушки, кастомизация персонажа и многое другое.
+          </p>
+          <div class="tags">
+            <span class="tag">Telegram Mini App</span>
+            <span class="tag">Python</span>
+            <span class="tag">Спрайты</span>
+          </div>
+          <a class="card-btn btn-game" href="https://velov.ctrlfree.host" target="_blank" rel="noopener noreferrer">
+            Открыть игру
+          </a>
+        </div>
+      </article>
+    </section>
+
+    <!-- 2. Интерактивный 2D-персонаж (слои: дыхание + слежение глазами + 3D-наклон) -->
+    <section class="section" data-category="art">
+      <h2 class="section-title">Арт и персонажи</h2>
+      <p class="section-sub">Поводи мышкой или тапни по экрану — взгляд и голова следят за тобой</p>
+
+      <article class="card card-calm">
+        <div class="stage-wrap">
+          <div class="girl-rig" id="girlRig">
+            <div class="girl-breathe">
+              <img class="girl-layer" src="girl_base.jpg" alt="2D-персонаж база">
+              <img class="girl-layer girl-pupils" id="girlPupils" src="girl_pupils.png" alt="Слой зрачков">
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="card-head">
+            <h3 class="card-title">2D-персонаж (Live-взгляд)</h3>
+          </div>
+          <p class="card-desc">
+            Портрет, разбитый на слои: плавное дыхание, лёгкий поворот головы и зрачки, следящие за курсором и тапами.
+          </p>
+          <div class="tags">
+            <span class="tag">2D-арт</span>
+            <span class="tag">Слои</span>
+            <span class="tag">Eye Tracking</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card card-calm">
+        <div class="media-box media-box-dark zoomable">
+          <img class="media-img" src="IMG_20261215_003544_706.jpg" alt="2D-персонаж в аниме-стиле">
+          <span class="zoom-hint">Нажми, чтобы увеличить</span>
+        </div>
+        <div class="card-body">
+          <div class="card-head">
+            <h3 class="card-title">2D-персонаж</h3>
+          </div>
+          <p class="card-desc">
+            Чистый портрет персонажа в аниме-стиле с проработкой деталей и светотени.
+          </p>
+          <div class="tags">
+            <span class="tag">2D-арт</span>
+            <span class="tag">Персонаж</span>
+            <span class="tag">AI-графика</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 3. Спрайтшиты -->
+    <section class="section" data-category="sprites">
+      <h2 class="section-title">Игровые спрайты</h2>
+      <p class="section-sub">Консистентные спрайтшиты и тайлсеты в едином стиле</p>
+
+      <article class="card card-calm">
+        <div class="media-box zoomable">
+          <img class="media-img media-pixel" src="IMG_20261215_003539_843.jpg" alt="Спрайтшит персонажа Лис-курьер">
+          <span class="zoom-hint">Нажми, чтобы увеличить</span>
+        </div>
+        <div class="card-body">
+          <div class="card-head">
+            <h3 class="card-title">Персонаж: Лис-курьер</h3>
+          </div>
+          <p class="card-desc">
+            Набор анимаций главного героя в одном стиле: стойка, бег, прыжок, падение и рывок.
+          </p>
+          <div class="tags">
+            <span class="tag">Спрайтшит</span>
+            <span class="tag">Пиксель-арт</span>
+            <span class="tag">Анимация</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card card-calm">
+        <div class="media-box zoomable">
+          <img class="media-img media-pixel" src="IMG_20261215_003541_413.jpg" alt="Тайлсет и окружение">
+          <span class="zoom-hint">Нажми, чтобы увеличить</span>
+        </div>
+        <div class="card-body">
+          <div class="card-head">
+            <h3 class="card-title">Тайлсет и окружение</h3>
+          </div>
+          <p class="card-desc">
+            Блоки земли, деревянные платформы, мостики, камни, грибы, кусты и декор для сборки уровней.
+          </p>
+          <div class="tags">
+            <span class="tag">Тайлсет</span>
+            <span class="tag">Окружение</span>
+            <span class="tag">Пиксель-арт</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card card-calm">
+        <div class="media-box zoomable">
+          <img class="media-img media-pixel" src="IMG_20261215_003542_697.jpg" alt="Ловушки и препятствия">
+          <span class="zoom-hint">Нажми, чтобы увеличить</span>
+        </div>
+        <div class="card-body">
+          <div class="card-head">
+            <h3 class="card-title">Ловушки и препятствия</h3>
+          </div>
+          <p class="card-desc">
+            Шипы, вращающееся колесо, падающие препятствия, забор, ломающееся бревно и наземные ловушки.
+          </p>
+          <div class="tags">
+            <span class="tag">Ассеты</span>
+            <span class="tag">Ловушки</span>
+            <span class="tag">Пиксель-арт</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 4. Telegram-боты -->
+    <section class="section" data-category="bots">
+      <h2 class="section-title">Telegram-боты</h2>
+      <p class="section-sub">Рабочие боты для разных задач</p>
+
+      <article class="card card-calm">
+        <div class="card-body">
+          <div class="card-head">
+            <h3 class="card-title">Бот-витрина</h3>
+            <span class="live-badge">• Живой проект</span>
+          </div>
+          <p class="card-desc">
+            Удобный бот-витрина с каталогом товаров прямо в Telegram.
+          </p>
+          <div class="tags">
+            <span class="tag">Telegram Bot</span>
+            <span class="tag">Python</span>
+          </div>
+          <a class="card-btn btn-bot" href="https://t.me/velov_au_bot" target="_blank" rel="noopener noreferrer">
+            Открыть @velov_au_bot
+          </a>
+        </div>
+      </article>
+
+      <article class="card card-calm">
+        <div class="card-body">
+          <div class="card-head">
+            <h3 class="card-title">Трекер расходов</h3>
+            <span class="live-badge">• Живой проект</span>
+          </div>
+          <p class="card-desc">
+            Простой бот для учёта личных расходов и контроля бюджета.
+          </p>
+          <div class="tags">
+            <span class="tag">Telegram Bot</span>
+            <span class="tag">Python</span>
+          </div>
+          <a class="card-btn btn-bot" href="https://t.me/xsxssssv_bot" target="_blank" rel="noopener noreferrer">
+            Открыть @xsxssssv_bot
+          </a>
+        </div>
+      </article>
+    </section>
+
+    <!-- Полная карточка о себе в футере -->
+    <footer class="about-footer">
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        Доступен для проектов и задач
+      </div>
+      <h2 class="about-title">Velov</h2>
+      <div class="about-sub">AI-графика, игровые спрайты и разработка</div>
+      <p class="about-desc">
+        Делаю игровые спрайты и арты через нейросети, а также собираю рабочие Telegram-боты и Mini Apps на Python. Есть задача или идея — напиши в Telegram, обсудим детали.
+      </p>
+      <a class="tg-btn" href="https://t.me/ultimaeblan" target="_blank" rel="noopener noreferrer">
+        <svg class="tg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 0 0-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
+        </svg>
+        Написать в Telegram
+      </a>
+    </footer>
+  </div>
+
+  <!-- Лайтбокс -->
+  <div class="lightbox" id="lightbox">
+    <button class="lightbox-close" id="lightboxClose" aria-label="Закрыть">&times;</button>
+    <img id="lightboxImg" src="" alt="">
+  </div>
+
+  <script>
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    // Фильтрация секций
+    const buttons = document.querySelectorAll('.filter-btn');
+    const sections = document.querySelectorAll('.section');
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        buttons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const filter = btn.dataset.filter;
+        sections.forEach((sec) => {
+          const match = filter === 'all' || sec.dataset.category === filter;
+          sec.classList.toggle('hidden', !match);
+        });
+      });
+    });
+
+    // Лайтбокс
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxClose = document.getElementById('lightboxClose');
+    document.querySelectorAll('.zoomable').forEach((box) => {
+      box.addEventListener('click', () => {
+        const img = box.querySelector('img');
+        if (!img) return;
+        lightboxImg.src = img.currentSrc || img.src;
+        lightboxImg.alt = img.alt;
+        lightbox.classList.add('open');
+      });
+    });
+    const closeLightbox = () => lightbox.classList.remove('open');
+    lightboxClose.addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+
+    // Слежение за курсором и тапами
+    const rig = document.getElementById('girlRig');
+    const pupils = document.getElementById('girlPupils');
+    let resetTimer = null;
+
+    function updateLook(clientX, clientY) {
+      if (!rig) return;
+      const rect = rig.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height * 0.42;
+      const dx = Math.max(-1, Math.min(1, (clientX - cx) / (window.innerWidth * 0.45)));
+      const dy = Math.max(-1, Math.min(1, (clientY - cy) / (window.innerHeight * 0.45)));
+
+      rig.style.transform = `rotateY(${(dx * 6).toFixed(2)}deg) rotateX(${(-dy * 4.5).toFixed(2)}deg) translate3d(${(dx * 4).toFixed(1)}px, ${(dy * 3).toFixed(1)}px, 0)`;
+      if (pupils) {
+        pupils.style.transform = `translate3d(${(dx * 6).toFixed(2)}px, ${(dy * 3.5).toFixed(2)}px, 0)`;
+      }
+    }
+
+    function resetLook() {
+      if (rig) rig.style.transform = 'rotateY(0deg) rotateX(0deg) translate3d(0, 0, 0)';
+      if (pupils) pupils.style.transform = 'translate3d(0, 0, 0)';
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') updateLook(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointerdown', (e) => {
+      updateLook(e.clientX, e.clientY);
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(resetLook, 1800);
+    });
+    document.addEventListener('mouseleave', resetLook);
+  </script>
+</body>
+</html>
