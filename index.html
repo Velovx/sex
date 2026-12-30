@@ -580,17 +580,28 @@
     const pupils = document.getElementById('girlPupils');
     let resetTimer = null;
 
+    const MAX_PUPIL_X = 3.6;
+    const MAX_PUPIL_Y = 1.8;
+
     function updateLook(clientX, clientY) {
       if (!rig) return;
       const rect = rig.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height * 0.42;
-      const dx = Math.max(-1, Math.min(1, (clientX - cx) / (window.innerWidth * 0.45)));
-      const dy = Math.max(-1, Math.min(1, (clientY - cy) / (window.innerHeight * 0.45)));
+      const rawX = (clientX - cx) / (window.innerWidth * 0.45);
+      const rawY = (clientY - cy) / (window.innerHeight * 0.45);
+      const dx = Math.max(-1, Math.min(1, rawX));
+      const dy = Math.max(-1, Math.min(1, rawY));
+
+      // Ограничение сдвига зрачков по эллипсу (единичный круг -> масштабирование по осям)
+      const dist = Math.hypot(rawX, rawY);
+      const norm = dist > 1 ? 1 / dist : 1;
+      const pupilX = rawX * norm * MAX_PUPIL_X;
+      const pupilY = rawY * norm * MAX_PUPIL_Y;
 
       rig.style.transform = `rotateY(${(dx * 6).toFixed(2)}deg) rotateX(${(-dy * 4.5).toFixed(2)}deg) translate3d(${(dx * 4).toFixed(1)}px, ${(dy * 3).toFixed(1)}px, 0)`;
       if (pupils) {
-        pupils.style.transform = `translate3d(${(dx * 6).toFixed(2)}px, ${(dy * 3.5).toFixed(2)}px, 0)`;
+        pupils.style.transform = `translate3d(${pupilX.toFixed(2)}px, ${pupilY.toFixed(2)}px, 0)`;
       }
     }
 
